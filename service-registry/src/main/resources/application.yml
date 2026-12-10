@@ -14,3 +14,16 @@ eureka:
   client:
     register-with-eureka: false
     fetch-registry: false
+
+logging:
+  # Centralized logging -> Splunk: JSON (ECS) lines, incl. traceId/spanId, written to <repo>/logs,
+  # which the fd-splunk container monitors (index=food_delivery). Console output is unchanged.
+  file:
+    name: ${LOG_DIR:logs}/${spring.application.name}.log
+  structured:
+    format:
+      file: ecs
+  logback:
+    rollingpolicy:
+      max-file-size: 20MB
+      max-history: 3

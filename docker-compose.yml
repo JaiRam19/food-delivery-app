@@ -62,6 +62,31 @@ services:
     ports:
       - "9411:9411"
 
+  # Centralized logging. UI: http://localhost:8000 (admin / see SPLUNK_PASSWORD), search: index=food_delivery
+  # Each Spring Boot service writes JSON (ECS) logs to ./logs; Splunk tails that folder (like a Universal Forwarder).
+  # HEC (HTTP Event Collector) is also on :8088 for apps that push events directly.
+  splunk:
+    image: splunk/splunk:latest
+    container_name: fd-splunk
+    environment:
+      SPLUNK_START_ARGS: --accept-license
+      SPLUNK_GENERAL_TERMS: --accept-sgt-current-at-splunk-com
+      SPLUNK_PASSWORD: ${SPLUNK_PASSWORD:-Splunk@123}
+      SPLUNK_HEC_TOKEN: 3aeda331-509d-4772-b680-e1204ff54fc2
+      SPLUNK_HEC_SSL: "false"
+      TZ: Asia/Kolkata
+    ports:
+      - "8000:8000"   # web UI
+      - "8088:8088"   # HTTP Event Collector
+    volumes:
+      - splunk-var:/opt/splunk/var
+      - splunk-etc:/opt/splunk/etc
+      - ./splunk/apps/food_delivery:/opt/splunk/etc/apps/food_delivery
+      - ./logs:/var/log/food-delivery:ro
+    mem_limit: 2g
+
 volumes:
   kafka-data:
   keycloak-data:
+  splunk-var:
+  splunk-etc:
