@@ -16,29 +16,29 @@ import com.codewave.userservice.repository.PreferenceRepository;
 import com.codewave.userservice.repository.UserRepository;
 import com.codewave.userservice.service.UserService;
 import jakarta.transaction.Transactional;
-import lombok.AllArgsConstructor;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 
-import java.sql.SQLException;
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Objects;
 
 @Service
-@AllArgsConstructor
+@RequiredArgsConstructor
 @Slf4j
 public class UserServiceImpl implements UserService {
 
-    private UserRepository userRepository;
-    private PreferenceRepository preferenceRepository;
-    private UserMapper userMapper;
-    private PreferenceMapper preferenceMapper;
-    private BulkUsersRegistrationService bulkService;
-    private BulkRegisterRequestRepository bulkRepo;
-    private BulkRequestMapper bulkRequestMapper;
+    private final UserRepository userRepository;
+    private final PreferenceRepository preferenceRepository;
+    private final UserMapper userMapper;
+    private final PreferenceMapper preferenceMapper;
+    private final BulkUsersRegistrationService bulkService;
+    private final BulkRegisterRequestRepository bulkRepo;
+    private final BulkRequestMapper bulkRequestMapper;
     //private UserRegions regions;
 
     @Override
@@ -77,12 +77,19 @@ public class UserServiceImpl implements UserService {
     }
 
     @Override
+    public UserDto findByEmail(String email) {
+        User user = userRepository.findByEmailIgnoreCase(email).orElseThrow(
+                () -> new ResourceNotFoundException("user", "email", email)
+        );
+        return userMapper.mapToDto(user);
+    }
+
+    @Override
     public UserDto getUserByUserId(Long userId) {
         //get user from database if user not found throw Resource not found exception
         User user = userRepository.findById(userId).orElseThrow(
                 () -> new ResourceNotFoundException("user", "userId", String.valueOf(userId))
         );
-
         //convert into dto and return
         return userMapper.mapToDto(user);
     }

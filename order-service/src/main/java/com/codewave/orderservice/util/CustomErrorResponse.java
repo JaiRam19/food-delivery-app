@@ -11,10 +11,10 @@ import org.springframework.http.HttpStatus;
 @AllArgsConstructor
 @NoArgsConstructor
 public class CustomErrorResponse {
-    @JsonProperty
+    //@JsonProperty
     private String errorMessage;
-    @JsonProperty
+    //@JsonProperty
     private String errorCode;
-    @JsonProperty
+    //@JsonProperty
     private HttpStatus status;
 }

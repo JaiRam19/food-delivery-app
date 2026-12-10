@@ -11,7 +11,7 @@ import java.util.List;
 @NoArgsConstructor
 @AllArgsConstructor
 public class OrderRequest {
-    private List<OrderItem> items;
     private Long userId;
     private Long addressId;
+    private List<OrderItem> items;
 }

@@ -93,7 +93,12 @@ public class ProductController {
 
     @PostMapping("/calculate-total")
     public ResponseEntity<Double> calculateTotal(@RequestBody List<OrderItem> items){
-        return ResponseEntity.ok(100.0);
+        Double total = 0.0;
+
+        for(OrderItem item : items){
+            total += item.getTotalPrice();
+        }
+        return ResponseEntity.ok(total);
     }
 
 }

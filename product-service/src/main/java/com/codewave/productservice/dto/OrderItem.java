@@ -15,4 +15,8 @@ public class OrderItem {
     private Double price;
     private Long quantity;
     private Double totalPrice;
+
+    public Double getTotalPrice(){
+        return quantity * price;
+    }
 }

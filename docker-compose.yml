@@ -1,0 +1,67 @@
+# Infrastructure for the food-delivery-app microservices.
+# Start:  docker compose up -d      Stop:  docker compose down
+# Postgres is NOT included: the services use the local Postgres on localhost:5432.
+name: food-delivery
+
+include:
+  - monitoring/docker-compose.yml   # prometheus (9191) + grafana (3000)
+
+services:
+  kafka:
+    image: apache/kafka:3.9.0
+    container_name: fd-kafka
+    ports:
+      - "9093:9093"                 # services use bootstrap-servers: localhost:9093
+    environment:
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_LISTENERS: INTERNAL://:9092,EXTERNAL://:9093,CONTROLLER://:9094
+      KAFKA_ADVERTISED_LISTENERS: INTERNAL://kafka:9092,EXTERNAL://localhost:9093
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: INTERNAL:PLAINTEXT,EXTERNAL:PLAINTEXT,CONTROLLER:PLAINTEXT
+      KAFKA_INTER_BROKER_LISTENER_NAME: INTERNAL
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka:9094
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+      KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
+    volumes:
+      - kafka-data:/var/lib/kafka/data
+
+  kafka-ui:
+    image: provectuslabs/kafka-ui:latest
+    container_name: fd-kafka-ui
+    ports:
+      - "8090:8080"
+    environment:
+      KAFKA_CLUSTERS_0_NAME: food-delivery
+      KAFKA_CLUSTERS_0_BOOTSTRAPSERVERS: kafka:9092
+      # browsers send ALL localhost cookies to every port; the frontend's NextAuth cookie (~5KB)
+      # exceeds the default 8KB header limit -> HTTP 431. Raise it.
+      SERVER_MAXHTTPREQUESTHEADERSIZE: 64KB
+      SERVER_MAXHTTPHEADERSIZE: 64KB
+    depends_on:
+      - kafka
+
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.0
+    container_name: fd-keycloak
+    command: start-dev --import-realm
+    ports:
+      - "9090:8080"                 # issuer-uri: http://localhost:9090/realms/jairam1
+    environment:
+      KC_BOOTSTRAP_ADMIN_USERNAME: admin
+      KC_BOOTSTRAP_ADMIN_PASSWORD: admin
+    volumes:
+      - keycloak-data:/opt/keycloak/data
+      - ./keycloak:/opt/keycloak/data/import   # drop a realm export (e.g. jairam1-realm.json) here
+
+  zipkin:
+    image: openzipkin/zipkin:latest
+    container_name: fd-zipkin
+    ports:
+      - "9411:9411"
+
+volumes:
+  kafka-data:
+  keycloak-data:
