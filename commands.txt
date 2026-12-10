@@ -1,0 +1,130 @@
+FOOD DELIVERY APP - START / STOP / RESTART CHEAT SHEET  (Windows PowerShell)
+Run everything from the project root:  cd D:\Java\Microservice-projects\food-delivery-app
+Logins and passwords: local-credentials.txt
+
+============================================================
+0. FULL STARTUP ORDER (after a reboot)
+============================================================
+  1) Start Docker Desktop and wait until it says "Engine running"
+  2) docker compose up -d              # Kafka, Keycloak, Zipkin, Splunk, Prometheus, Grafana
+  3) .\svc.ps1 start all               # registry -> services -> gateway -> frontend
+  4) .\svc.ps1 status                  # everything UP?
+  5) Open http://localhost:3001
+
+  Shut down:  .\svc.ps1 stop all   then   docker compose stop
+
+============================================================
+1. QUICK WAY - svc.ps1 helper script
+============================================================
+  .\svc.ps1 status                     show which services are UP/DOWN
+  .\svc.ps1 restart product            AFTER CODE CHANGES: stop + build + start
+  .\svc.ps1 start   product            build + start
+  .\svc.ps1 stop    product            stop
+  .\svc.ps1 restart product -NoBuild   restart without building (only config/env changes)
+  .\svc.ps1 logs    product            follow console output (Ctrl+C to quit)
+  .\svc.ps1 start   all  /  stop all
+
+  Short names: registry auth user address product order analytics gateway frontend(ui)
+  If PowerShell refuses to run the script (one-time fix):
+      Set-ExecutionPolicy -Scope CurrentUser RemoteSigned
+
+============================================================
+2. SERVICES AND PORTS
+============================================================
+  service-registry (Eureka)  8761   start FIRST - everyone registers here
+  auth-service               8086
+  user-service               8081
+  address-service            8084
+  product-service            8083
+  order-service              8082
+  analytics-service          8085
+  api-gateway                8080   start after the services (finds them via Eureka)
+  frontend (Next.js)         3001
+
+============================================================
+3. MANUAL WAY - what svc.ps1 does under the hood (for learning)
+============================================================
+--- Build (Maven) ---
+  mvn clean install -DskipTests                         build ALL modules
+  mvn install -DskipTests -pl product-service -am       build ONE module (+ modules it needs, e.g. common-module)
+      -pl = project list, -am = "also make" dependencies, -DskipTests = don't run tests
+
+--- Start one service (blocks the terminal, Ctrl+C stops it) ---
+  $env:LOG_DIR = "$PWD\logs"                            so JSON logs land where Splunk looks
+  java -jar product-service\target\product-service-0.0.1-SNAPSHOT.jar
+
+  order-service has no runnable jar (its pom has no spring-boot-maven-plugin), so:
+  cd order-service; mvn org.springframework.boot:spring-boot-maven-plugin:3.5.5:run; cd ..
+
+  Alternative for any service (no jar needed, slower start):
+  cd product-service; mvn spring-boot:run
+
+--- Start in the background (terminal stays free) ---
+  Start-Process java -ArgumentList '-jar','product-service\target\product-service-0.0.1-SNAPSHOT.jar' -WindowStyle Hidden `
+      -RedirectStandardOutput logs\console\product-service.out -RedirectStandardError logs\console\product-service.err
+
+--- Find what runs on a port / stop it ---
+  Get-NetTCPConnection -LocalPort 8083 -State Listen    OwningProcess = PID
+  Stop-Process -Id <PID> -Force
+  One-liner:
+  Stop-Process -Id (Get-NetTCPConnection -LocalPort 8083 -State Listen).OwningProcess -Force
+
+  cmd.exe equivalent:   netstat -ano | findstr :8083     then   taskkill /PID <PID> /F
+
+--- Frontend ---
+  cd frontend
+  npm install                 first time only
+  npm run dev                 development mode, hot reload on save  (http://localhost:3001)
+  npm run build               production build
+  npm run start               run the production build
+  npm run lint                check code
+
+============================================================
+4. DOCKER CONTAINERS (infrastructure)
+============================================================
+  Compose service -> container -> URL
+    kafka      fd-kafka      localhost:9093 (apps)   no UI
+    kafka-ui   fd-kafka-ui   http://localhost:8090
+    keycloak   fd-keycloak   http://localhost:9090
+    zipkin     fd-zipkin     http://localhost:9411
+    splunk     fd-splunk     http://localhost:8000  (HEC :8088)
+    prometheus prometheus    http://localhost:9191
+    grafana    grafana       http://localhost:3000
+
+  docker compose up -d                       start all containers (creates them if needed)
+  docker compose up -d splunk                start one
+  docker compose stop                        stop all (data kept)
+  docker compose stop splunk                 stop one
+  docker compose restart keycloak            restart one
+  docker compose ps                          status of this project's containers
+  docker compose logs -f keycloak            follow a container's logs (Ctrl+C to quit)
+  docker logs --tail 100 fd-kafka            last 100 lines
+  docker stats --no-stream                   memory/CPU per container
+  docker exec -it fd-kafka bash              shell inside a container
+
+  After editing docker-compose.yml:  docker compose up -d   (recreates only changed containers)
+
+  CAREFUL:
+  docker compose down                        removes containers (volumes/data kept)
+  docker compose down -v                     ALSO deletes volumes = Kafka messages, Keycloak data,
+                                             Splunk indexes. Keycloak re-imports keycloak\jairam1-realm.json.
+
+--- Kafka from the command line ---
+  docker exec fd-kafka /opt/kafka/bin/kafka-topics.sh --bootstrap-server localhost:9092 --list
+  docker exec fd-kafka /opt/kafka/bin/kafka-console-consumer.sh --bootstrap-server localhost:9092 `
+      --topic order-events --from-beginning
+
+============================================================
+5. WHERE TO LOOK WHEN SOMETHING BREAKS
+============================================================
+  .\svc.ps1 logs <name>                      console output  (logs\console\<service>.out / .err)
+  logs\<SERVICE>.log                         JSON logs (same ones Splunk indexes)
+  http://localhost:8761                      Eureka: is the service registered?
+  http://localhost:8000                      Splunk: index=food_delivery log.level=ERROR
+  http://localhost:9411                      Zipkin: where did the request slow down / fail?
+
+  Common problems:
+  "Port already in use"      something still runs there -> .\svc.ps1 stop <name>
+  gateway 503 right after a restart -> wait ~30s, the gateway refreshes its Eureka list
+  "jar is locked" / build fails -> stop the service before building
+  Frontend asks to log in again -> normal after a frontend restart (session kept in memory)

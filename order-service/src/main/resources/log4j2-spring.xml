@@ -2,46 +2,52 @@
 <Configuration status="WARN">
 
     <Appenders>
-        <!-- Console appender for local debugging -->
+        <!-- Console appender for local debugging (now with [traceId-spanId] like the other services) -->
         <Console name="Console" target="SYSTEM_OUT">
-            <PatternLayout pattern="%d{yyyy-MM-dd HH:mm:ss} [%t] %-5level %logger{36} - %msg%n"/>
+            <PatternLayout pattern="%d{yyyy-MM-dd HH:mm:ss} [%t] [%X{traceId}-%X{spanId}] %-5level %logger{36} - %msg%n"/>
         </Console>
 
-        <!-- Splunk HTTP Event Collector Appender -->
-        <SplunkHttp
-                name="Splunk"
-                url="http://localhost:8088"
-                token="3aeda331-509d-4772-b680-e1204ff54fc2"
-                host="localhost"
-                source="http:order-service"
-                sourceType="log4j"
-                index="microservices_dev"
-                messageFormat="text"
-                disableCertificateValidation="false"
-                batch_size_count="1"
-                batch_interval="1000">
+        <!--
+            Centralized logging -> Splunk.
+            One JSON (Elastic Common Schema) object per line, written by Spring Boot's StructuredLogLayout,
+            including traceId/spanId. File = logging.file.name from application.yml (<repo>/logs/ORDER-SERVICE.log),
+            which the fd-splunk container monitors (index=food_delivery). Same format as every other service.
+        -->
+        <RollingFile name="JsonFile" fileName="${sys:LOG_FILE}" filePattern="${sys:LOG_FILE}.%i.gz">
+            <StructuredLogLayout format="ecs" charset="UTF-8"/>
+            <Policies>
+                <SizeBasedTriggeringPolicy size="20 MB"/>
+            </Policies>
+            <DefaultRolloverStrategy max="3"/>
+        </RollingFile>
 
-            <!-- JSON pattern for Splunk event -->
+        <!--
+            Previous approach: push straight to Splunk's HTTP Event Collector (splunk-library-javalogging).
+            Kept for reference / experiments. fd-splunk accepts this token on http://localhost:8088,
+            but the hand-written JSON pattern below doesn't escape quotes in messages and has no traceId,
+            so the file + ECS route above is what's wired up.
+
+        <SplunkHttp name="Splunk" url="http://localhost:8088" token="3aeda331-509d-4772-b680-e1204ff54fc2"
+                    host="localhost" source="http:order-service" sourceType="log4j" index="food_delivery"
+                    messageFormat="text" disableCertificateValidation="false"
+                    batch_size_count="1" batch_interval="1000">
             <PatternLayout pattern="{ &quot;time&quot;:&quot;%d{ISO8601}&quot;, &quot;level&quot;:&quot;%level&quot;, &quot;thread&quot;:&quot;%thread&quot;, &quot;logger&quot;:&quot;%c{1}&quot;, &quot;message&quot;:&quot;%msg&quot;, &quot;exception&quot;:&quot;%ex{full}&quot; }"/>
         </SplunkHttp>
-
-        <!-- Async wrapper for Splunk appender -->
-        <Async name="AsyncSplunk">
-            <AppenderRef ref="Splunk"/>
-        </Async>
+        <Async name="AsyncSplunk"><AppenderRef ref="Splunk"/></Async>
+        -->
     </Appenders>
 
     <Loggers>
         <!-- Application package logger -->
         <Logger name="com.codewave.orderservice" level="DEBUG" additivity="false">
             <AppenderRef ref="Console"/>
-            <AppenderRef ref="AsyncSplunk"/>
+            <AppenderRef ref="JsonFile"/>
         </Logger>
 
         <!-- Root logger -->
         <Root level="INFO">
             <AppenderRef ref="Console"/>
-            <AppenderRef ref="AsyncSplunk"/>
+            <AppenderRef ref="JsonFile"/>
         </Root>
     </Loggers>
 

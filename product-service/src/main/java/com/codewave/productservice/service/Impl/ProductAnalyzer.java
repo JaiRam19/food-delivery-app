@@ -106,6 +106,6 @@ public class ProductAnalyzer {
     private boolean checkStockAgainstInventory(List<ProductStockAndPriceProjection> availableProducts, Map<Long, Long> orderedProducts) {
         return availableProducts.stream()
                 .allMatch(inventory ->
-                        orderedProducts.get(inventory.getProductId()) < inventory.getStock());
+                        orderedProducts.get(inventory.getProductId()) <= inventory.getStock());
     }
 }

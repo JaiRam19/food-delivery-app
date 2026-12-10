@@ -1,7 +1,7 @@
 import { randomUUID } from "crypto";
 import type { NextAuthOptions } from "next-auth";
 import type { JWT } from "next-auth/jwt";
-import KeycloakProvider from "next-auth/providers/keycloak";
+import CredentialsProvider from "next-auth/providers/credentials";
 
 const issuer = process.env.KEYCLOAK_ISSUER!;
 const clientId = process.env.KEYCLOAK_CLIENT_ID!;
@@ -79,21 +79,73 @@ export async function tokensFor(sid?: string): Promise<StoredTokens | null> {
 /** Only the roles the UI needs go into the cookie (the DATA_ROLE_* list is long and only used by services). */
 const uiRoles = (roles: string[]) => roles.filter((r) => !r.startsWith("DATA_ROLE_") && !r.startsWith("default-roles"));
 
+const tokenUrl = () => `${issuer}/protocol/openid-connect/token`;
+
+/**
+ * Checks email/username + password with Keycloak (OAuth2 "password" grant, done server-side with the
+ * confidential client, so the browser never sees a client secret or a Keycloak token).
+ * Keycloak stays the identity provider - users, passwords, roles and token signing are all still Keycloak's;
+ * only the login *screen* is ours.
+ */
+export async function passwordLogin(identifier: string, password: string): Promise<StoredTokens> {
+  const res = await fetch(tokenUrl(), {
+    method: "POST",
+    headers: { "Content-Type": "application/x-www-form-urlencoded" },
+    body: new URLSearchParams({ grant_type: "password", client_id: clientId, client_secret: clientSecret, username: identifier, password, scope: "openid email profile" }),
+    cache: "no-store",
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    // Keycloak answers 401 invalid_grant for a wrong password / unknown user, 400 for a disabled account
+    const desc = String(data.error_description ?? "");
+    if (/disabled/i.test(desc)) throw new Error("This account is disabled.");
+    if (/not fully set up/i.test(desc)) throw new Error("This account isn't fully set up yet.");
+    if (res.status === 401 || data.error === "invalid_grant") throw new Error("Incorrect email/username or password.");
+    throw new Error("Login service is unavailable. Is Keycloak running?");
+  }
+  return {
+    accessToken: data.access_token,
+    refreshToken: data.refresh_token,
+    idToken: data.id_token,
+    expiresAt: Date.now() + data.expires_in * 1000,
+  };
+}
+
+/** Ends the Keycloak session for these tokens (back-channel, no redirect to a Keycloak page). */
+export async function keycloakLogout(tokens: StoredTokens) {
+  if (!tokens.refreshToken) return;
+  await fetch(`${issuer}/protocol/openid-connect/logout`, {
+    method: "POST",
+    headers: { "Content-Type": "application/x-www-form-urlencoded" },
+    body: new URLSearchParams({ client_id: clientId, client_secret: clientSecret, refresh_token: tokens.refreshToken }),
+    cache: "no-store",
+  }).catch(() => undefined);
+}
+
 export const authOptions: NextAuthOptions = {
-  providers: [KeycloakProvider({ clientId, clientSecret, issuer })],
-  session: { strategy: "jwt" },
-  pages: { signIn: "/login" },
-  callbacks: {
-    async jwt({ token, account }): Promise<JWT> {
-      if (account?.access_token) {
+  providers: [
+    CredentialsProvider({
+      id: "credentials",
+      name: "Email & password",
+      credentials: { identifier: { label: "Email or username", type: "text" }, password: { label: "Password", type: "password" } },
+      async authorize(credentials) {
+        const identifier = credentials?.identifier?.trim();
+        if (!identifier || !credentials?.password) throw new Error("Enter your email/username and password.");
+        const tokens = await passwordLogin(identifier, credentials.password);
+        const claims = decodeJwt<{ sub: string; name?: string; email?: string; preferred_username?: string }>(tokens.accessToken);
         const sid = randomUUID();
-        tokenStore.set(sid, {
-          accessToken: account.access_token,
-          refreshToken: account.refresh_token,
-          idToken: account.id_token,
-          expiresAt: (account.expires_at ?? 0) * 1000,
-        });
-        return { sub: token.sub, name: token.name, email: token.email, sid, roles: uiRoles(rolesFrom(account.access_token)) };
+        tokenStore.set(sid, tokens);
+        return { id: claims.sub, name: claims.name ?? claims.preferred_username, email: claims.email, sid, roles: uiRoles(rolesFrom(tokens.accessToken)) };
+      },
+    }),
+  ],
+  session: { strategy: "jwt" },
+  pages: { signIn: "/login", error: "/login" },
+  callbacks: {
+    async jwt({ token, user }): Promise<JWT> {
+      if (user) {
+        const u = user as typeof user & { sid: string; roles: string[] };
+        return { sub: u.id, name: u.name, email: u.email, sid: u.sid, roles: u.roles };
       }
       const tokens = await tokensFor(token.sid);
       if (!tokens) return { ...token, error: "SessionExpired" };

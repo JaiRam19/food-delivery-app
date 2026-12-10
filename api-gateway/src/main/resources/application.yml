@@ -20,6 +20,8 @@ eureka:
 
 #--> Eureka server uses this application name as service id for this department service
 spring:
+  reactor:
+    context-propagation: auto   # puts traceId/spanId into WebFlux log lines
   application:
     name: API-GATEWAY
 
@@ -106,6 +108,19 @@ spring:
 #                - AuthenticationFilter
 
 logging:
+  # Centralized logging -> Splunk: JSON (ECS) lines, incl. traceId/spanId, written to <repo>/logs,
+  # which the fd-splunk container monitors (index=food_delivery). Console output is unchanged.
+  file:
+    name: ${LOG_DIR:logs}/${spring.application.name}.log
+  structured:
+    format:
+      file: ecs
+  logback:
+    rollingpolicy:
+      max-file-size: 20MB
+      max-history: 3
+  threshold:
+    file: INFO   # the gateway logs TRACE to console; keep Splunk to INFO+
   level:
     root: INFO
     org.springframework.cloud.gateway: TRACE

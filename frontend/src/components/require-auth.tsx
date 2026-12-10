@@ -28,7 +28,7 @@ export function RequireAuth({
   const path = usePathname();
 
   useEffect(() => {
-    if (status === "unauthenticated" || data?.error) signIn("keycloak", { callbackUrl: path });
+    if (status === "unauthenticated" || data?.error) signIn(undefined, { callbackUrl: path }) /* -> /login?callbackUrl=... */;
   }, [status, data?.error, path]);
 
   useEffect(() => {
