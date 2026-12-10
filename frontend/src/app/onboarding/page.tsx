@@ -52,7 +52,7 @@ function Onboarding() {
           <div>
             <h1 className="text-2xl font-extrabold text-royal-900">Complete your profile</h1>
             <p className="mt-1 text-sm text-slate-500">
-              Your Keycloak account isn&apos;t linked to a user-service profile yet. We link them by email.
+              Just one more step: add your details so we can deliver to you.
             </p>
           </div>
           <span className="text-4xl">👋</span>
@@ -64,7 +64,7 @@ function Onboarding() {
           <Field label="Last name">
             <input required className="input" value={form.lastName} onChange={(e) => setForm({ ...form, lastName: e.target.value })} />
           </Field>
-          <Field label="Email (from Keycloak)">
+          <Field label="Email">
             <input className="input bg-royal-50" value={data?.user?.email ?? ""} disabled />
           </Field>
           <Field label="Phone number">

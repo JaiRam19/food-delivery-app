@@ -123,7 +123,7 @@ function Account({ me }: { me: UserDto }) {
     mutationFn: () => userApi.remove(me.userId!),
     onSuccess: () => {
       toast.success("Profile deleted");
-      signOut({ callbackUrl: "/" });
+      fetch("/api/logout", { method: "POST" }).finally(() => signOut({ callbackUrl: "/" }));
     },
     onError: (e) => toast.error(friendlyError(e)),
   });

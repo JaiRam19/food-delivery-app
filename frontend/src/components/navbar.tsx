@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { signIn, signOut, useSession } from "next-auth/react";
+import { signOut, useSession } from "next-auth/react";
 import { AnimatePresence, motion } from "motion/react";
 import { Bot, ChevronDown, LogOut, Menu as MenuIcon, Package, ShieldCheck, ShoppingBag, User, X } from "lucide-react";
 import { useState } from "react";
@@ -27,9 +27,8 @@ export function Logo() {
 }
 
 async function logout() {
-  const { url } = await fetch("/api/logout").then((r) => r.json());
-  await signOut({ redirect: false });
-  window.location.href = url; // ends the Keycloak SSO session too
+  await fetch("/api/logout", { method: "POST" }).catch(() => undefined); // ends the Keycloak session (back-channel)
+  await signOut({ callbackUrl: "/" });
 }
 
 export function Navbar() {
@@ -117,9 +116,10 @@ export function Navbar() {
               </AnimatePresence>
             </div>
           ) : (
-            <button className="btn-primary hidden md:inline-flex" onClick={() => signIn("keycloak")}>
-              Sign in
-            </button>
+            <div className="hidden items-center gap-2 md:flex">
+              <Link href="/login" className="btn-ghost">Sign in</Link>
+              <Link href="/login?mode=signup" className="btn-primary">Sign up</Link>
+            </div>
           )}
 
           <button className="rounded-xl p-2.5 text-royal-700 hover:bg-royal-50 md:hidden" onClick={() => setOpen((o) => !o)} aria-label="Menu">
@@ -140,7 +140,10 @@ export function Navbar() {
               {status === "authenticated" ? (
                 <button onClick={logout} className="btn-danger mt-2">Sign out</button>
               ) : (
-                <button onClick={() => signIn("keycloak")} className="btn-primary mt-2">Sign in</button>
+                <div className="mt-2 grid grid-cols-2 gap-2">
+                  <Link href="/login" onClick={() => setOpen(false)} className="btn-outline">Sign in</Link>
+                  <Link href="/login?mode=signup" onClick={() => setOpen(false)} className="btn-primary">Sign up</Link>
+                </div>
               )}
             </div>
           </motion.div>

@@ -69,6 +69,35 @@
       {
         "name": "DATA_ROLE_PRODUCT_CATEGORY_SUPPLEMENTS",
         "description": "Can view products in category SUPPLEMENTS"
+      },
+      {
+        "name": "default-roles-jairam1",
+        "description": "Given to every new user (sign-up page): customer roles + all product data roles",
+        "composite": true,
+        "composites": {
+          "realm": [
+            "offline_access",
+            "uma_authorization",
+            "ROLE_USER",
+            "READ_PRIVILEGE",
+            "DATA_ROLE_PRODUCT_CATEGORY_BEVERAGES",
+            "DATA_ROLE_PRODUCT_CATEGORY_DIAGNOSTICS",
+            "DATA_ROLE_PRODUCT_CATEGORY_HYGIENE",
+            "DATA_ROLE_PRODUCT_CATEGORY_INGREDIENTS",
+            "DATA_ROLE_PRODUCT_CATEGORY_MEDICAL EQUIPMENT",
+            "DATA_ROLE_PRODUCT_CATEGORY_MEDICINE",
+            "DATA_ROLE_PRODUCT_CATEGORY_PROTECTIVE GEAR",
+            "DATA_ROLE_PRODUCT_CATEGORY_READY-TO-PREPARE",
+            "DATA_ROLE_PRODUCT_CATEGORY_SNACKS",
+            "DATA_ROLE_PRODUCT_CATEGORY_SUPPLEMENTS"
+          ],
+          "client": {
+            "account": [
+              "view-profile",
+              "manage-account"
+            ]
+          }
+        }
       }
     ]
   },
@@ -110,7 +139,7 @@
       "publicClient": false,
       "secret": "food-app-web-secret",
       "standardFlowEnabled": true,
-      "directAccessGrantsEnabled": false,
+      "directAccessGrantsEnabled": true,
       "redirectUris": [
         "http://localhost:3001/*"
       ],
@@ -134,7 +163,8 @@
             "userinfo.token.claim": "false"
           }
         }
-      ]
+      ],
+      "serviceAccountsEnabled": true
     }
   ],
   "users": [
@@ -235,6 +265,25 @@
         "DELETE_PRIVILEGE",
         "UPDATE_PRIVILEGE"
       ]
+    },
+    {
+      "username": "service-account-food-app-web",
+      "enabled": true,
+      "serviceAccountClientId": "food-app-web",
+      "realmRoles": [
+        "default-roles-jairam1"
+      ],
+      "clientRoles": {
+        "realm-management": [
+          "manage-users",
+          "view-users"
+        ]
+      }
     }
-  ]
+  ],
+  "defaultRole": {
+    "name": "default-roles-jairam1"
+  },
+  "loginWithEmailAllowed": true,
+  "duplicateEmailsAllowed": false
 }
