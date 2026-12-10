@@ -17,4 +17,8 @@ public class AuthService {
         }
         return authHeader;
     }
+
+    public String getAuthToken(){
+        return request.getHeader("Authorization");
+    }
 }

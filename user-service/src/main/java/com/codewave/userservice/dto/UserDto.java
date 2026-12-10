@@ -1,16 +1,14 @@
 package com.codewave.userservice.dto;
 
-import lombok.AllArgsConstructor;
-import lombok.Getter;
-import lombok.NoArgsConstructor;
-import lombok.Setter;
+import lombok.*;
 
+@Builder
 @Getter
 @Setter
 @AllArgsConstructor
 @NoArgsConstructor
 public class UserDto {
-    //private Long userId;
+    private Long userId;
     private String firstName;
     private String lastName;
     private String email;

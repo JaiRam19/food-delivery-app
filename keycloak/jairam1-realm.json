@@ -1,0 +1,240 @@
+{
+  "realm": "jairam1",
+  "enabled": true,
+  "sslRequired": "none",
+  "registrationAllowed": false,
+  "accessTokenLifespan": 1800,
+  "roles": {
+    "realm": [
+      {
+        "name": "ROLE_USER",
+        "description": "Normal customer"
+      },
+      {
+        "name": "ROLE_ADMIN",
+        "description": "Administrator"
+      },
+      {
+        "name": "READ_PRIVILEGE",
+        "description": "Can read data"
+      },
+      {
+        "name": "WRITE_PRIVILEGE",
+        "description": "Can write data"
+      },
+      {
+        "name": "UPDATE_PRIVILEGE",
+        "description": "Can update data"
+      },
+      {
+        "name": "DELETE_PRIVILEGE",
+        "description": "Can delete data"
+      },
+      {
+        "name": "DATA_ROLE_PRODUCT_CATEGORY_BEVERAGES",
+        "description": "Can view products in category BEVERAGES"
+      },
+      {
+        "name": "DATA_ROLE_PRODUCT_CATEGORY_DIAGNOSTICS",
+        "description": "Can view products in category DIAGNOSTICS"
+      },
+      {
+        "name": "DATA_ROLE_PRODUCT_CATEGORY_HYGIENE",
+        "description": "Can view products in category HYGIENE"
+      },
+      {
+        "name": "DATA_ROLE_PRODUCT_CATEGORY_INGREDIENTS",
+        "description": "Can view products in category INGREDIENTS"
+      },
+      {
+        "name": "DATA_ROLE_PRODUCT_CATEGORY_MEDICAL EQUIPMENT",
+        "description": "Can view products in category MEDICAL EQUIPMENT"
+      },
+      {
+        "name": "DATA_ROLE_PRODUCT_CATEGORY_MEDICINE",
+        "description": "Can view products in category MEDICINE"
+      },
+      {
+        "name": "DATA_ROLE_PRODUCT_CATEGORY_PROTECTIVE GEAR",
+        "description": "Can view products in category PROTECTIVE GEAR"
+      },
+      {
+        "name": "DATA_ROLE_PRODUCT_CATEGORY_READY-TO-PREPARE",
+        "description": "Can view products in category READY-TO-PREPARE"
+      },
+      {
+        "name": "DATA_ROLE_PRODUCT_CATEGORY_SNACKS",
+        "description": "Can view products in category SNACKS"
+      },
+      {
+        "name": "DATA_ROLE_PRODUCT_CATEGORY_SUPPLEMENTS",
+        "description": "Can view products in category SUPPLEMENTS"
+      }
+    ]
+  },
+  "clients": [
+    {
+      "clientId": "food-app-client",
+      "name": "Food Delivery App (Postman / frontend)",
+      "enabled": true,
+      "publicClient": true,
+      "standardFlowEnabled": true,
+      "directAccessGrantsEnabled": true,
+      "redirectUris": [
+        "http://localhost:*",
+        "https://oauth.pstmn.io/v1/callback"
+      ],
+      "webOrigins": [
+        "+"
+      ],
+      "protocolMappers": [
+        {
+          "name": "data-roles",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-realm-role-mapper",
+          "config": {
+            "claim.name": "data-roles",
+            "jsonType.label": "String",
+            "multivalued": "true",
+            "access.token.claim": "true",
+            "id.token.claim": "false",
+            "userinfo.token.claim": "false"
+          }
+        }
+      ]
+    },
+    {
+      "clientId": "food-app-web",
+      "name": "Food Delivery Web (Next.js)",
+      "enabled": true,
+      "publicClient": false,
+      "secret": "food-app-web-secret",
+      "standardFlowEnabled": true,
+      "directAccessGrantsEnabled": false,
+      "redirectUris": [
+        "http://localhost:3001/*"
+      ],
+      "webOrigins": [
+        "http://localhost:3001"
+      ],
+      "attributes": {
+        "post.logout.redirect.uris": "http://localhost:3001/*"
+      },
+      "protocolMappers": [
+        {
+          "name": "data-roles",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-realm-role-mapper",
+          "config": {
+            "claim.name": "data-roles",
+            "jsonType.label": "String",
+            "multivalued": "true",
+            "access.token.claim": "true",
+            "id.token.claim": "false",
+            "userinfo.token.claim": "false"
+          }
+        }
+      ]
+    }
+  ],
+  "users": [
+    {
+      "username": "user1",
+      "enabled": true,
+      "email": "user1@foodapp.local",
+      "emailVerified": true,
+      "firstName": "Test",
+      "lastName": "User",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "user123",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "default-roles-jairam1",
+        "ROLE_USER",
+        "READ_PRIVILEGE",
+        "DATA_ROLE_PRODUCT_CATEGORY_BEVERAGES",
+        "DATA_ROLE_PRODUCT_CATEGORY_DIAGNOSTICS",
+        "DATA_ROLE_PRODUCT_CATEGORY_HYGIENE",
+        "DATA_ROLE_PRODUCT_CATEGORY_INGREDIENTS",
+        "DATA_ROLE_PRODUCT_CATEGORY_MEDICAL EQUIPMENT",
+        "DATA_ROLE_PRODUCT_CATEGORY_MEDICINE",
+        "DATA_ROLE_PRODUCT_CATEGORY_PROTECTIVE GEAR",
+        "DATA_ROLE_PRODUCT_CATEGORY_READY-TO-PREPARE",
+        "DATA_ROLE_PRODUCT_CATEGORY_SNACKS",
+        "DATA_ROLE_PRODUCT_CATEGORY_SUPPLEMENTS"
+      ]
+    },
+    {
+      "username": "admin1",
+      "enabled": true,
+      "email": "admin1@foodapp.local",
+      "emailVerified": true,
+      "firstName": "Test",
+      "lastName": "Admin",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "admin123",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "default-roles-jairam1",
+        "ROLE_USER",
+        "ROLE_ADMIN",
+        "READ_PRIVILEGE",
+        "WRITE_PRIVILEGE",
+        "DATA_ROLE_PRODUCT_CATEGORY_BEVERAGES",
+        "DATA_ROLE_PRODUCT_CATEGORY_DIAGNOSTICS",
+        "DATA_ROLE_PRODUCT_CATEGORY_HYGIENE",
+        "DATA_ROLE_PRODUCT_CATEGORY_INGREDIENTS",
+        "DATA_ROLE_PRODUCT_CATEGORY_MEDICAL EQUIPMENT",
+        "DATA_ROLE_PRODUCT_CATEGORY_MEDICINE",
+        "DATA_ROLE_PRODUCT_CATEGORY_PROTECTIVE GEAR",
+        "DATA_ROLE_PRODUCT_CATEGORY_READY-TO-PREPARE",
+        "DATA_ROLE_PRODUCT_CATEGORY_SNACKS",
+        "DATA_ROLE_PRODUCT_CATEGORY_SUPPLEMENTS",
+        "DELETE_PRIVILEGE",
+        "UPDATE_PRIVILEGE"
+      ]
+    },
+    {
+      "username": "jayram",
+      "enabled": true,
+      "email": "jayram@foodapp.local",
+      "emailVerified": true,
+      "firstName": "Jaya",
+      "lastName": "Ram",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "jayram123",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "default-roles-jairam1",
+        "ROLE_USER",
+        "ROLE_ADMIN",
+        "READ_PRIVILEGE",
+        "WRITE_PRIVILEGE",
+        "DATA_ROLE_PRODUCT_CATEGORY_BEVERAGES",
+        "DATA_ROLE_PRODUCT_CATEGORY_DIAGNOSTICS",
+        "DATA_ROLE_PRODUCT_CATEGORY_HYGIENE",
+        "DATA_ROLE_PRODUCT_CATEGORY_INGREDIENTS",
+        "DATA_ROLE_PRODUCT_CATEGORY_MEDICAL EQUIPMENT",
+        "DATA_ROLE_PRODUCT_CATEGORY_MEDICINE",
+        "DATA_ROLE_PRODUCT_CATEGORY_PROTECTIVE GEAR",
+        "DATA_ROLE_PRODUCT_CATEGORY_READY-TO-PREPARE",
+        "DATA_ROLE_PRODUCT_CATEGORY_SNACKS",
+        "DATA_ROLE_PRODUCT_CATEGORY_SUPPLEMENTS",
+        "DELETE_PRIVILEGE",
+        "UPDATE_PRIVILEGE"
+      ]
+    }
+  ]
+}

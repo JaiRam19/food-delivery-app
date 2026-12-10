@@ -28,6 +28,17 @@ spring:
             add:
               type:
                 headers: true
+    # Consumer Configuration
+    consumer:
+      group-id: order-service-group  # ← Important: unique for order service
+      auto-offset-reset: earliest  # Read from beginning if no offset exists
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.springframework.kafka.support.serializer.JsonDeserializer
+      properties:
+        spring:
+          json:
+            trusted:
+              packages: '*'
   security:
     oauth2:
       resourceserver:
@@ -63,3 +74,46 @@ product:
 #logging:
 #  level:
 #    com.codewave.orderservice.client: ERROR
+
+resilience4j:
+  retry:
+    instances:
+      orderServiceRetry:
+        max-attempts: 3
+        wait-duration: 2s
+#Based on these settings it will manage circuit breaker
+  circuitbreaker:
+    instances:
+      orderServiceCircuitBreaker:
+        registerHealthIndicator: true     # to see circuit breaker status in actuator endpoint
+        eventConsumerBufferSize: 10
+        minimum-number-of-calls: 5        # Min calls before circuit starts evaluating
+        failure-rate-threshold: 50        # Open if 50% of requests fail
+        automatic-transition-from-open-to-half-open-enabled: true
+        wait-duration-in-open-state: 10s  # Stay open for 10 seconds
+        sliding-window-size: 10           # Evaluate last 10 requests
+        permitted-number-of-calls-in-half-open-state: 3 # Requests allowed during half-open
+        sliding-window-type: COUNT_BASED          # COUNT_BASED or TIME_BASED
+
+
+
+#for prometheus
+management:
+  endpoints:
+    web:
+      exposure:
+        include: "health,info,prometheus,circuitbreakers,circuitbreakerevents,metrics"
+  endpoint:
+    health:
+      show-details: always
+  metrics:
+    tags:
+      application: order-service  # tag in Prometheus/Grafana
+  #For distributed tracing
+  tracing:
+    enabled: true
+  zipkin:
+    endpoint: http://localhost:9411/api/v2/spans   # Zipkin URL
+  observations:
+    key-values:
+      application: order-service   # your service name for Zipkin grouping

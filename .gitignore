@@ -1,0 +1,9 @@
+# local dev credentials (never commit)
+local-credentials.txt
+
+# Maven build output
+target/
+
+# logs
+*.log
+logs/

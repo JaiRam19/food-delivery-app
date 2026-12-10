@@ -1,0 +1,99 @@
+@import "tailwindcss";
+
+/* ------------------------------------------------------------------
+   Theme: light royal blue + white + light orange
+   ------------------------------------------------------------------ */
+@theme {
+  --color-royal-50: #f3f6fe;
+  --color-royal-100: #e4ebfc;
+  --color-royal-200: #c9d6f8;
+  --color-royal-300: #a2b8f2;
+  --color-royal-400: #7092ea;
+  --color-royal-500: #4a72e3; /* light royal blue (primary) */
+  --color-royal-600: #3a5dd0;
+  --color-royal-700: #2f4bb0;
+  --color-royal-800: #283f8c;
+  --color-royal-900: #23366f;
+
+  --color-peach-50: #fff7f0;
+  --color-peach-100: #ffecdc;
+  --color-peach-200: #ffd8b8;
+  --color-peach-300: #ffbf8c;
+  --color-peach-400: #ffa766; /* light orange (accent) */
+  --color-peach-500: #fb8c3c;
+  --color-peach-600: #e97422;
+
+  --font-sans: var(--font-jakarta), ui-sans-serif, system-ui, sans-serif;
+
+  --animate-float: float 5s ease-in-out infinite;
+  --animate-shimmer: shimmer 1.6s linear infinite;
+  --animate-wiggle: wiggle 0.6s ease-in-out infinite;
+}
+
+@keyframes float {
+  0%, 100% { transform: translateY(0) rotate(0deg); }
+  50% { transform: translateY(-12px) rotate(4deg); }
+}
+@keyframes shimmer {
+  0% { background-position: -400px 0; }
+  100% { background-position: 400px 0; }
+}
+@keyframes wiggle {
+  0%, 100% { transform: rotate(-4deg); }
+  50% { transform: rotate(4deg); }
+}
+
+html { scroll-behavior: smooth; }
+body {
+  background: #fbfcff;
+  color: #1d2747;
+}
+
+@utility container-page {
+  @apply mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8;
+}
+@utility card {
+  @apply rounded-2xl border border-royal-100 bg-white shadow-[0_4px_24px_-12px_rgba(74,114,227,0.25)];
+}
+@utility btn {
+  @apply inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-50;
+}
+@utility btn-primary {
+  @apply btn bg-royal-500 text-white shadow-md shadow-royal-500/25 hover:bg-royal-600;
+}
+@utility btn-accent {
+  @apply btn bg-peach-400 text-white shadow-md shadow-peach-400/30 hover:bg-peach-500;
+}
+@utility btn-ghost {
+  @apply btn text-royal-700 hover:bg-royal-50;
+}
+@utility btn-outline {
+  @apply btn border border-royal-200 bg-white text-royal-700 hover:border-royal-300 hover:bg-royal-50;
+}
+@utility btn-danger {
+  @apply btn bg-red-50 text-red-600 hover:bg-red-100;
+}
+@utility input {
+  @apply w-full rounded-xl border border-royal-100 bg-white px-3.5 py-2.5 text-sm outline-none transition placeholder:text-slate-400 focus:border-royal-400 focus:ring-4 focus:ring-royal-100;
+}
+@utility label {
+  @apply mb-1.5 block text-xs font-semibold uppercase tracking-wide text-slate-500;
+}
+@utility chip {
+  @apply inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold;
+}
+@utility skeleton {
+  @apply rounded-xl bg-[linear-gradient(90deg,#eef2fd_0px,#f8faff_40px,#eef2fd_80px)] bg-[length:800px_100%] animate-shimmer;
+}
+@utility section-title {
+  @apply text-2xl font-extrabold tracking-tight text-royal-900 sm:text-3xl;
+}
+
+/* markdown inside AI chat bubbles */
+.prose-chat p { margin: 0.25rem 0; }
+.prose-chat ul { margin: 0.4rem 0; padding-left: 1.1rem; list-style: disc; }
+.prose-chat ol { margin: 0.4rem 0; padding-left: 1.1rem; list-style: decimal; }
+.prose-chat strong { color: var(--color-royal-900); }
+.prose-chat code { background: var(--color-royal-50); border-radius: 0.375rem; padding: 0.05rem 0.3rem; font-size: 0.85em; }
+.prose-chat pre { background: var(--color-royal-50); border-radius: 0.75rem; padding: 0.75rem; overflow-x: auto; }
+.prose-chat a { color: var(--color-royal-600); text-decoration: underline; }

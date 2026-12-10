@@ -18,4 +18,7 @@ public interface UserService {
     BulkRegistrationStatus bulkRegistration(MultipartFile file);
 
     BulkRegistrationStatus checkStatus(String requestId);
+
+    // returns the user-service profile linked to a Keycloak account (matched by email)
+    UserDto findByEmail(String email);
 }

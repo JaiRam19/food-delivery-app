@@ -20,6 +20,35 @@ spring:
       resourceserver:
         jwt:
           issuer-uri: http://localhost:9090/realms/jairam1
+
+  # Kafka Configuration
+  kafka:
+    bootstrap-servers: localhost:9093
+    # Producer Configuration
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.springframework.kafka.support.serializer.JsonSerializer
+      properties:
+        spring:
+          json:
+            add:
+              type:
+                headers: true
+    # Consumer Configuration
+    consumer:
+      group-id: product-service-group  # ← Important: unique for product service
+      auto-offset-reset: earliest  # Read from beginning if no offset exists
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+#    value-deserializer: org.springframework.kafka.support.serializer.JsonDeserializer
+      value-deserializer: org.springframework.kafka.support.serializer.ErrorHandlingDeserializer
+      properties:
+#        # Delegate the actual work to JsonDeserializer
+         spring.deserializer.value.delegate.class: org.springframework.kafka.support.serializer.JsonDeserializer
+         spring.json.value.default.type: com.codewave.productservice.kafka.ecs_communication_consumer.EcsEvents
+         spring.json.trusted.packages: "*"
+         # true: use the __TypeId__ header when present (OrderCreatedEvent from order-service),
+         # otherwise fall back to value.default.type (EcsEvents from demographic-events)
+         spring.json.use.type.headers: true
 server:
   port: 8083
 
@@ -37,6 +66,27 @@ eureka:
 #Secret key for jwt generation
 secret:
   key: a2fc70d8032e3945874204f478af88abe5a08eb185c95f005a206dbec19d9261
+
+#for prometheus
+management:
+  endpoints:
+    web:
+      exposure:
+        include: "health,info,prometheus"
+  endpoint:
+    health:
+      show-details: always
+  metrics:
+    tags:
+      application: product-service  # tag in Prometheus/Grafana
+  #For distributed tracing
+  tracing:
+    enabled: true
+  zipkin:
+    endpoint: http://localhost:9411/api/v2/spans   # Zipkin URL
+  observations:
+    key-values:
+      application: product-service   # your service name for Zipkin grouping
 
 
 

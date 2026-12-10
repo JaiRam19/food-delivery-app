@@ -54,6 +54,27 @@ employee:
 manager:
      age: 25
 
+#for prometheus
+management:
+  endpoints:
+    web:
+      exposure:
+        include: "health,info,prometheus"
+  endpoint:
+    health:
+      show-details: always
+  metrics:
+    tags:
+      application: user-service  # tag in Prometheus/Grafana
+  #For distributed tracing
+  tracing:
+    enabled: true
+  zipkin:
+    endpoint: http://localhost:9411/api/v2/spans   # Zipkin URL
+  observations:
+    key-values:
+      application: user-service   # your service name for Zipkin grouping
+
 
 
 

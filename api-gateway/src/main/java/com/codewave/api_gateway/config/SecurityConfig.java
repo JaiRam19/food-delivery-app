@@ -17,7 +17,7 @@ public class SecurityConfig {
     @Bean
     public SecurityWebFilterChain securityWebFilterChain(ServerHttpSecurity security){
         return security.csrf(csrf -> csrf.disable())
-                .authorizeExchange(exchange -> exchange.pathMatchers("/eureka/**").permitAll().anyExchange().authenticated())
+                .authorizeExchange(exchange -> exchange.pathMatchers("/eureka/**", "/actuator/prometheus", "/actuator/health").permitAll().anyExchange().authenticated())
                 .oauth2ResourceServer(oauth -> oauth.jwt(Customizer.withDefaults()))
                 .build();
 

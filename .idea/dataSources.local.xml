@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <project version="4">
-  <component name="dataSourceStorageLocal" created-in="IU-243.22562.218">
+  <component name="dataSourceStorageLocal" created-in="IU-253.29346.138">
     <data-source name="food_app_products_db@localhost" uuid="865bf3ca-b650-4885-849e-44318fe93855">
       <database-info product="" version="" jdbc-version="" driver-name="" driver-version="" dbms="POSTGRES" />
       <user-name>postgres</user-name>

@@ -14,7 +14,6 @@ spring:
       properties:
         dialect: org.hibernate.dialect.PostgreSQLDialect
     show-sql: true
-
 server:
   port: 8084
 
@@ -34,5 +33,26 @@ logging:
   level:
     #root: debug
     com.codewave.addressService.service.Impl.AddressServiceImpl: debug
+
+#for prometheus
+management:
+  endpoints:
+    web:
+      exposure:
+        include: "health,info,prometheus"
+  endpoint:
+    health:
+      show-details: always
+  metrics:
+    tags:
+      application: address-service  # tag in Prometheus/Grafana
+#For distributed tracing
+  tracing:
+    enabled: true
+  zipkin:
+    endpoint: http://localhost:9411/api/v2/spans   # Zipkin URL
+  observations:
+    key-values:
+      application: address-service   # your service name for Zipkin grouping
 
 

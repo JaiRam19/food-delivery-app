@@ -1,0 +1,141 @@
+# --> port details
+server:
+  port: 8080
+
+#--> we need to provide eureka server url to make this api-gateway register with eureka server
+#eureka:
+#  instance:
+#    client:
+#      serverUrl:
+#        defaultZone: http://localhost:8761/eureka/
+# Corrected Eureka configuration
+eureka:
+  client:
+    service-url:
+      defaultZone: http://localhost:8761/eureka/
+    fetch-registry: true
+    register-with-eureka: true
+  instance:
+    prefer-ip-address: true
+
+#--> Eureka server uses this application name as service id for this department service
+spring:
+  application:
+    name: API-GATEWAY
+
+  # Gateway is reactive; this enforces reactive mode explicitly (optional).
+  #  main:
+  #    web-application-type: reactive
+
+#--> To connect with keycloak server
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: http://localhost:9090/realms/jairam1
+  cloud:
+    gateway:
+      server:
+        webflux:
+          discovery:
+            locator:
+              enabled: false
+              lower-case-service-id: true
+
+          #--> Routes for product service
+          routes:
+            - id: PRODUCT-SERVICE
+              uri: lb://PRODUCT-SERVICE
+              predicates:
+                - Path=/api/products/**
+#              filters:
+#                - AuthenticationFilter
+
+            #--> Routes for order service
+            - id: ORDER-SERVICE
+              uri: lb://ORDER-SERVICE
+              predicates:
+                - Path=/api/orders/**
+#              filters:
+#                - AuthenticationFilter
+
+            #--> Routes for user service
+            - id: USER-SERVICE
+              uri: lb://USER-SERVICE
+              predicates:
+                - Path=/api/users/**
+#              filters:
+#                - AuthenticationFilter
+
+            #--> Sales analytics lives in order-service; must be declared BEFORE the
+            #    generic /api/analytics/** route because routes are matched in order
+            - id: ORDER-ANALYTICS
+              uri: lb://ORDER-SERVICE
+              predicates:
+                - Path=/api/analytics/total-count-sales
+
+            #--> Routes for analytics service
+            - id: ANALYTICS-SERVICE
+              uri: lb://ANALYTICS-SERVICE
+              predicates:
+                - Path=/api/analytics/**
+#              filters:
+#                - AuthenticationFilter
+
+            #--> Routes for address service
+            - id: ADDRESS-SERVICE
+              uri: lb://ADDRESS-SERVICE
+              predicates:
+                - Path=/api/address/**
+#              filters:
+#                - AuthenticationFilter
+
+            #--> Routes for auth service
+            - id: AUTH-SERVICE
+              uri: lb://AUTH-SERVICE
+              predicates:
+                - Path=/api/auth/**
+
+            #--> Routes for the (upcoming) AI service: Spring AI / LangChain4j agents.
+            #    Returns 503 until an AI-SERVICE instance registers with Eureka.
+            - id: AI-SERVICE
+              uri: lb://AI-SERVICE
+              predicates:
+                - Path=/api/ai/**
+#              filters:
+#                - AuthenticationFilter
+
+logging:
+  level:
+    root: INFO
+    org.springframework.cloud.gateway: TRACE
+    org.springframework.cloud.gateway.route.RouteDefinitionRouteLocator: DEBUG
+
+#management:
+#  tracing:
+#    enabled: false
+#  zipkin:
+#    tracing:
+#      endpoint: ""
+
+#for prometheus
+management:
+  endpoints:
+    web:
+      exposure:
+        include: "health,info,prometheus"
+  endpoint:
+    health:
+      show-details: always
+  metrics:
+    tags:
+      application: api-gateway  # tag in Prometheus/Grafana
+  #For distributed tracing
+  tracing:
+    enabled: true
+  zipkin:
+    endpoint: http://localhost:9411/api/v2/spans   # Zipkin URL
+  observations:
+    key-values:
+      application: api-gateway   # your service name for Zipkin grouping
+

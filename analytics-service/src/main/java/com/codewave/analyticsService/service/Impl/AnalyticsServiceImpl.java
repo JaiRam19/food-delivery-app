@@ -9,6 +9,10 @@ import lombok.AllArgsConstructor;
 import lombok.NoArgsConstructor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import org.springframework.web.context.request.RequestAttributes;
+import org.springframework.web.context.request.RequestContextHolder;
+
+import static com.codewave.analyticsService.config.FeignAuthForwardingConfig.withRequestContext;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
@@ -34,13 +38,15 @@ public class AnalyticsServiceImpl implements AnalyticsService {
 
     @Override
     public List<CustomResponse> top10UsersBasedOnTheirTotalOrderValue() {
+        // capture the request (and its Authorization header) so async Feign calls can forward the JWT
+        RequestAttributes requestContext = RequestContextHolder.getRequestAttributes();
 
         //get all user id's and their corresponding total order value from order-service
-        CompletableFuture<Map<Long, Double>> userIdWithTotalOrderValueFuture = CompletableFuture.supplyAsync(() -> orderClient.getAllOrders().stream()
-                .collect(Collectors.groupingBy(OrderDto::getUserId, Collectors.summingDouble(OrderDto::getTotalAmount))));
+        CompletableFuture<Map<Long, Double>> userIdWithTotalOrderValueFuture = CompletableFuture.supplyAsync(withRequestContext(requestContext, () -> orderClient.getAllOrders().stream()
+                .collect(Collectors.groupingBy(OrderDto::getUserId, Collectors.summingDouble(OrderDto::getTotalAmount)))));
 
         //get all users from user-service
-        CompletableFuture<List<UserDto>> usersFuture = CompletableFuture.supplyAsync(() -> userService.findAllUsers());
+        CompletableFuture<List<UserDto>> usersFuture = CompletableFuture.supplyAsync(withRequestContext(requestContext, () -> userService.findAllUsers()));
 
         //combine two individual above futures
         CompletableFuture<List<CustomResponse>> result = userIdWithTotalOrderValueFuture.thenCombine(usersFuture, (userIdWithTotalOrderValue, users) ->
@@ -54,8 +60,9 @@ public class AnalyticsServiceImpl implements AnalyticsService {
 
     @Override
     public CompletableFuture<CustomResponse> topProductByCategory(String category) {
+        RequestAttributes requestContext = RequestContextHolder.getRequestAttributes();
         //get list of products under the given category from product-service
-        CompletableFuture<List<ProductDto>> productsFuture = CompletableFuture.supplyAsync(() -> productClient.findByCategory(category));
+        CompletableFuture<List<ProductDto>> productsFuture = CompletableFuture.supplyAsync(withRequestContext(requestContext, () -> productClient.findByCategory(category)));
 
         //extract product ids
         CompletableFuture<List<Long>> productIdsFuture = productsFuture.thenApply(products -> products.stream()
@@ -65,8 +72,8 @@ public class AnalyticsServiceImpl implements AnalyticsService {
 
         //count the no of orders by product id
         CompletableFuture<Map<Long, Long>> orderFuture = productIdsFuture.thenCompose(productIds ->
-                CompletableFuture.supplyAsync(() -> orderClient.getProductsForGivenIds(productIds).stream()
-                        .collect(Collectors.groupingBy(OrderItemDto::getProductId, Collectors.counting()))
+                CompletableFuture.supplyAsync(withRequestContext(requestContext, () -> orderClient.getProductsForGivenIds(productIds).stream()
+                        .collect(Collectors.groupingBy(OrderItemDto::getProductId, Collectors.counting())))
                 )
         );
 

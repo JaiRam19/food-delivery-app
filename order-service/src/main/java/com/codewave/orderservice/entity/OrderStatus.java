@@ -1,5 +1,8 @@
 package com.codewave.orderservice.entity;
 
+import lombok.Getter;
+
+@Getter
 public enum OrderStatus {
     PENDING("PENDING"),
     CONFIRMED("CONFIRMED"),
@@ -7,16 +10,12 @@ public enum OrderStatus {
     DELIVERED("DELIVERED"),
     CANCELLED("CANCELLED");
 
+    // Getters to retrieve the values
     private final String status;
 
     // Constructor to assign values
     OrderStatus(String status) {
         this.status = status;
-    }
-
-    // Getters to retrieve the values
-    public String getStatus() {
-        return status;
     }
 
 }

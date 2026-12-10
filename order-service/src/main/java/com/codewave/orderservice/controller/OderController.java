@@ -28,14 +28,15 @@ public class OderController {
     @PostMapping("/{version}/place")
     public ResponseEntity<?> placeOrder(@PathVariable("version") String version,@RequestBody OrderRequest orderRequest) {
         log.info("OderController:placeOrder method execution started...");
-        OrderResponse order;
-        if(version.equalsIgnoreCase("v2")){
-            return ResponseEntity.status(HttpStatus.CREATED).body(service.createOrder(orderRequest));
+        if(version.equalsIgnoreCase("v3")){
+            return ResponseEntity.status(HttpStatus.ACCEPTED).body(service.createOrderV3(orderRequest));
+        }else if(version.equalsIgnoreCase("v2")){
+            return ResponseEntity.status(HttpStatus.ACCEPTED).body(service.createOrder(orderRequest));
         }else {
-            order = orderService.receiveOrder(orderRequest);
+            OrderResponse order = orderService.receiveOrder(orderRequest);
+            log.info("OderController:placeOrder method execution ended...");
+            return new ResponseEntity<>(order, HttpStatus.CREATED);
         }
-        log.info("OderController:placeOrder method execution ended...");
-        return new ResponseEntity<>(order, HttpStatus.ACCEPTED);
     }
 
     //get order by id
